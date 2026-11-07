@@ -26,7 +26,13 @@ export function validateAnswer(answer,evidence,transactionDate){
   if(reviewItems.length)reasons.push('전문가가 판단할 별도 쟁점 있음');
   if(answer.confidence!=='high')reasons.push('AI가 근거의 충분성을 높게 평가하지 않음');
   if(evidence.some(e=>e.kind==='case'&&e.finality!=='final'))reasons.push('판례 확정 상태 또는 후속 판결 확인 필요');
-  if(!evidence.some(e=>e.kind==='law'&&e.effective_from&&transactionDate&&e.effective_from<=transactionDate&&(!e.effective_to||e.effective_to>=transactionDate)))reasons.push('거래 시점의 법령·부칙 적용 확인 필요');
+  const citedIds=new Set([...answer.findings,...comparisons,...recommendations,...answer.conflicts,...reviewItems].flatMap(item=>item.source_ids)),cited=evidence.filter(e=>citedIds.has(e.id));
+  const applicable=e=>e.kind==='law'&&e.effective_from&&transactionDate&&e.effective_from<=transactionDate&&(!e.effective_to||e.effective_to>=transactionDate);
+  if(!cited.some(applicable))reasons.push('거래 시점의 인용 법령·부칙 적용 확인 필요');
+  if(cited.some(e=>e.kind==='law'&&!applicable(e)))reasons.push('인용 법령의 시행 범위가 없거나 기준일과 다름: 비교·적용 범위 확인 필요');
+  // Source qualifications survive model confidence. A retrieved excerpt can
+  // omit the original warning; an uncited law cannot cure a cited law's gap.
+  for(const source of cited)for(const note of source.verification_notes||[])if(typeof note==='string'&&note.trim())reasons.push('근거 '+source.id+' 검토 조건: '+note.trim());
   if(evidence.some(e=>e.kind==='guidance'||e.kind==='interpretation')&&!evidence.some(e=>e.kind==='law'))reasons.push('행정 안내·해석을 뒷받침하는 법령 원문 확인 필요');
   if(evidence.some(e=>e.kind==='decision'&&e.finality!=='final'))reasons.push('행정 결정례의 후속 불복·판결 상태 확인 필요');
   if(evidence.some(e=>e.finality==='not_confirmed'))reasons.push('판결 확정·상고심 진행 상태 확인 필요');
@@ -54,7 +60,7 @@ export async function retrieve(env,query,transactionDate){
     if(evidence.some(e=>e.file_id===match.file_id))continue;
     const excerpt=(match.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n').slice(0,6000);
     if(excerpt.length<30)continue;
-    evidence.push({id:'S'+(evidence.length+1),document_id:doc.id,title:doc.title,kind:doc.kind,url:officialUrl(doc.url),effective_from:doc.effective_from,effective_to:doc.effective_to,case_number:doc.case_number,decision_date:doc.decision_date,verified_at:doc.verified_at,digest:doc.digest,score:match.score,file_id:doc.file_id,excerpt});
+    evidence.push({id:'S'+(evidence.length+1),document_id:doc.id,title:doc.title,kind:doc.kind,url:officialUrl(doc.url),effective_from:doc.effective_from,effective_to:doc.effective_to,case_number:doc.case_number,decision_date:doc.decision_date,verified_at:doc.verified_at,digest:doc.digest,score:match.score,file_id:doc.file_id,excerpt,verification_notes:typeof doc.notes==='string'&&doc.notes.trim()?[doc.notes.trim()]:[]});
     if(evidence.length===7)break;
   }
   return evidence;

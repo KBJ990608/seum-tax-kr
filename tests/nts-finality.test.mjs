@@ -5,7 +5,8 @@ import {hash,validateAnswer} from '../worker/core.mjs';
 import {localDB} from '../scripts/db-local.mjs';
 const item={source_id:'200000000000000001',kind:'case',title:'합성 확정 상태 검증',case_number:'합성2026누1',url:'https://taxlaw.nts.go.kr/pd/USEPDA002P.do?ntstDcmId=200000000000000001'};
 const text='합성 본문이며 실제 판례나 법률 판단을 의미하지 않습니다. '.repeat(10);
-const response=state=>({__officialFetch:async()=>Response.json({status:'SUCCESS',data:{ASIQTB002PR01:{dcmDVO:{ntstDcmId:item.source_id,ntstDcmDscmCntn:item.case_number,ntstDcmCntn:text,...(state===undefined?{}:{ntstLwsDfntYn:state})}}}})});
+// Supply synthetic full text so finality is tested independently of missing-body caveats.
+const response=state=>({__officialFetch:async()=>Response.json({status:'SUCCESS',data:{ASIQTB002PR01:{dcmDVO:{ntstDcmId:item.source_id,ntstDcmDscmCntn:item.case_number,ntstDcmCntn:text,...(state===undefined?{}:{ntstLwsDfntYn:state})},dcmHwpEditorDVOList:[{dcmFleTy:'html',dcmFleByte:'<p>'+text+'</p>'}]}}})});
 const answer={summary:'합성 검토',findings:[{text:'합성 결론',source_ids:['S1','S2']}],missing_facts:[],conflicts:[],confidence:'high',needs_expert:false,review_reasons:[]};
 for(const [listing,detail,expected]of [['final','N','not_confirmed'],['final',undefined,'unknown'],['final','unexpected','unknown'],['final','Y','final'],['not_confirmed','Y','unknown'],['not_confirmed','N','not_confirmed'],['unknown','Y','final']])test(`detail finality ${listing}/${detail} resolves conservatively to ${expected}`,async()=>{
  const doc=await sourceDetail(response(detail),{...item,finality:listing});assert.equal(doc.finality,expected);

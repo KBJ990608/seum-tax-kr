@@ -155,3 +155,9 @@ test('delayed catalog cannot reset an edited collection or write an obsolete err
  const h=harness(),catalog=h.defer('/api/issues'),mount=h.context.window.SeumResearch.mount({live_research_enabled:true});await h.edit('researchCollection','precedent','change');catalog.resolve(response({issues:[]}));await mount;assert.equal(h.get('#researchCollection').value,'precedent');
  const old=h.defer('/api/issues'),oldMount=h.context.window.SeumResearch.mount({live_research_enabled:true});h.replace();fail(old);await oldMount;assert.equal(h.get('#researchError').textContent,'');
 });
+
+test('active research library distinguishes prepared sources, version dates and escaped caveats',async()=>{
+ const h=harness(),pending=h.defer('/api/library'),mount=h.context.window.SeumResearch.mount({live_research_enabled:true});
+ pending.resolve(response({documents:[{title:'등록 조문',kind:'law',status:'active',url:'https://law.go.kr/a',effective_from:'2026-01-02'}],prepared:[{title:'중복 준비 조문',kind:'law',status:'prepared',url:'https://law.go.kr/a'},{title:'준비한 제97조의2',kind:'law',status:'prepared',url:'https://law.go.kr/b',effective_from:'2026-07-01',notes:'2026-01-01 이후 양도분 <확인> & 부칙 검토'}]}));await mount;
+ const html=h.get('#researchIndexed').innerHTML;assert.match(html,/수집 법령 버전 시행일: 2026-07-01/);assert.match(html,/준비 자료 · 미색인/);assert.match(html,/색인됨/);assert.doesNotMatch(html,/중복 준비 조문/);assert.match(html,/2026-01-01 이후 양도분 &lt;확인&gt; &amp; 부칙 검토/);
+});
