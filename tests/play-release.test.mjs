@@ -48,6 +48,8 @@ test('교차 출처, 세션 누락, 잘못된 분류, 과도한 신고 본문을
 
 test('개인정보처리방침과 앱 내 신고 페이지에 비로그인으로 접근한다', async () => {
   const home = await (await call({},'/')).text();
+  assert.ok(home.includes('정부기관을 대표하지 않는 민간 세무 서비스'));
+  assert.ok(home.includes('https://taxlaw.nts.go.kr/'));
   for (const path of ['/privacy.html','/content-report.html']) {
     assert.ok(home.includes('href="' + path + '"'));
     const response=await call({},path);
