@@ -193,4 +193,29 @@ async function api(request,env){
   const index=path.match(/^\/api\/expert\/sources\/([a-f0-9]+)\/index$/);if(index&&method==='POST'){const doc=await env.DB.prepare('SELECT * FROM documents WHERE id=?').bind(index[1]).first();if(!doc)throw new ApiError(404,'NOT_FOUND','자료가 없습니다.');return json(await indexDocument(env,doc));}
   throw new ApiError(404,'NOT_FOUND','요청한 기능을 찾을 수 없습니다.');
 }
-export default {async fetch(request,env,ctx){try{const url=new URL(request.url);if(url.pathname.startsWith('/api/'))return await api(request,env);const name=url.pathname==='/'||url.pathname==='/expert'?'/index.html':url.pathname;const asset=assets[name];if(!asset)return new Response('Not found',{status:404});const bytes=asset.encoding==='base64'?Uint8Array.from(atob(asset.body),c=>c.charCodeAt(0)):asset.body;return new Response(bytes,{headers:{'Content-Type':asset.type,'Cache-Control':name==='/sw.js'?'no-cache':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin'}});}catch(e){return json({error:{code:e instanceof ApiError?e.code:'SERVER_ERROR',message:e instanceof ApiError?e.message:'요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.'}},e instanceof ApiError?e.status:500);}}};
+export default {
+  async fetch(request, env) {
+    try {
+      const url = new URL(request.url);
+      if (url.pathname.startsWith('/api/')) return await api(request, env);
+      const customer = url.searchParams.get('client') === 'play';
+      if (customer && url.pathname === '/expert') {
+        return Response.redirect(new URL('/?client=play', url).href, 302);
+      }
+      const name = url.pathname === '/' || url.pathname === '/expert' ? '/index.html' : url.pathname;
+      const asset = assets[name];
+      if (!asset) return new Response('Not found', {status: 404});
+      const content = customer && asset.customerBody ? asset.customerBody : asset.body;
+      const bytes = asset.encoding === 'base64' ? Uint8Array.from(atob(content), c => c.charCodeAt(0)) : content;
+      return new Response(bytes, {headers: {
+        'Content-Type': asset.type,
+        'Cache-Control': name === '/sw.js' ? 'no-cache' : 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'strict-origin-when-cross-origin',
+      }});
+    } catch (error) {
+      if (error instanceof ApiError) return json({error: {code: error.code, message: error.message}}, error.status);
+      return json({error: {code: 'SERVER_ERROR', message: '요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.'}}, 500);
+    }
+  },
+};

@@ -34,7 +34,7 @@ form.addEventListener('submit', async event => {
   }
 });
 
-if (new URLSearchParams(location.search).get('review') === '1') {
+if (!document.documentElement.hasAttribute('data-play-customer') && new URLSearchParams(location.search).get('review') === '1') {
   document.querySelector('#submit-report').hidden = true;
   document.querySelector('#review').hidden = false;
   const list = document.querySelector('#items');

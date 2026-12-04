@@ -9,8 +9,9 @@ public final class SeumActivity extends LauncherActivity {
         Uri home = Uri.parse(getString(R.string.start_url));
         Uri requested = getIntent().getData();
         if (requested != null && home.getScheme().equals(requested.getScheme())
-                && home.getEncodedAuthority().equals(requested.getEncodedAuthority())) {
-            return requested;
+                && home.getEncodedAuthority().equals(requested.getEncodedAuthority())
+                && home.getPath().equals(requested.getPath())) {
+            return home.buildUpon().fragment(requested.getFragment()).build();
         }
         return home;
     }

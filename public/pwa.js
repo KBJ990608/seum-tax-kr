@@ -1,6 +1,7 @@
 (() => {
   let installEvent = null;
-  const standalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const standalone = () => document.documentElement.hasAttribute('data-play-customer') ||
+    window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const button = document.createElement('button');
   button.className = 'install-app';
   button.textContent = '↓ 앱 설치';

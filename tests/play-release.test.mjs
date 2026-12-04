@@ -71,3 +71,26 @@ test('도메인 연결 파일은 공개 JSON으로 올바른 배포 패키지와
     assert.match(digest, /^(?:[0-9A-F]{2}:){31}[0-9A-F]{2}$/);
   }
 });
+
+test('Play 고객 경로에서는 운영자 링크를 제외하고 정책과 신고 왕복 경로를 유지한다', async () => {
+  for (const path of ['/', '/privacy.html', '/content-report.html']) {
+    const response = await call({}, path + '?client=play');
+    assert.equal(response.status, 200);
+    const page = await response.text();
+    assert.ok(page.includes('data-play-customer'));
+    assert.ok(!page.includes('href="/expert"'));
+    assert.ok(!page.includes('href="?review=1"'));
+    if (path === '/') {
+      assert.ok(page.includes('href="/privacy.html?client=play"'));
+      assert.ok(page.includes('href="/content-report.html?client=play"'));
+    } else {
+      assert.ok(page.includes('href="/?client=play"'));
+    }
+  }
+  const external = await call({}, '/expert?client=play');
+  assert.equal(external.status, 302);
+  assert.equal(external.headers.get('Location'), origin + '/?client=play');
+  const web = await (await call({}, '/')).text();
+  assert.ok(web.includes('href="/expert"'));
+  assert.equal((await call({}, '/expert')).status, 200);
+});
