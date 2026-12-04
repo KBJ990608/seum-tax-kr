@@ -133,6 +133,44 @@ async function api(request,env){
   if(path==='/api/consultations'&&method==='GET'){const token=session(request);if(!token)return json({cases:[]});const list=await rows(env.DB.prepare('SELECT * FROM consultations WHERE owner_hash=? ORDER BY created_at DESC LIMIT 50').bind(await hash(token)));return json({cases:list.map(publicCase)});}
   if(path==='/api/consultations'&&method==='POST')return submitConsultation(request,env,await body(request));
   const requested=path.match(/^\/api\/consultations\/([\w-]+)$/);if(requested&&method==='GET'){const token=session(request);const row=token?await env.DB.prepare('SELECT * FROM consultations WHERE id=? AND owner_hash=?').bind(requested[1],await hash(token)).first():null;if(!row)throw new ApiError(404,'NOT_FOUND','신청 건을 찾을 수 없습니다.');return json({case:publicCase(row)});}
+  if (path === '/api/content-reports' && method === 'POST') {
+    const token = session(request);
+    if (!token) throw new ApiError(401, 'SESSION_REQUIRED', '신고 화면을 새로고침해 주세요.');
+    const data = await body(request);
+    const categories = ['chat', 'tax', 'research', 'other'];
+    if (!categories.includes(data.category) || typeof data.text !== 'string' ||
+        !data.text.trim() || data.text.length > 1000 ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(data.request_id || '')) {
+      throw new ApiError(400, 'INVALID_REPORT', '기능과 신고 내용을 확인해 주세요.');
+    }
+    const id = await hash('content-report|' + token + '|' + data.request_id);
+    const detail = JSON.stringify({category: data.category, text: data.text.trim()});
+    const existing = await env.DB.prepare('SELECT detail FROM audit WHERE id=?').bind(id).first();
+    if (existing) {
+      if (existing.detail !== detail) throw new ApiError(409, 'REPORT_CONFLICT', '새 신고로 다시 접수해 주세요.');
+      return json({received: true});
+    }
+    const client = await hash(request.headers.get('cf-connecting-ip') || token);
+    await quota(env, 'content-report:' + now().slice(0,10) + ':' + client, 20);
+    const stored = await env.DB.prepare(
+      "INSERT INTO audit (id,case_id,actor,action,detail,created_at) VALUES (?,?,'guest','ai_content_report',?,?) ON CONFLICT(id) DO NOTHING"
+    ).bind(id, id, detail, now()).run();
+    if (!stored.meta?.changes) {
+      const duplicate = await env.DB.prepare('SELECT detail FROM audit WHERE id=?').bind(id).first();
+      if (duplicate?.detail !== detail) throw new ApiError(409, 'REPORT_CONFLICT', '새 신고로 다시 접수해 주세요.');
+    }
+    return json({received: true}, stored.meta?.changes ? 201 : 200);
+  }
+  if (path === '/api/expert/content-reports' && method === 'GET') {
+    const before = Number(new URL(request.url).searchParams.get('before') || Number.MAX_SAFE_INTEGER);
+    if (!Number.isSafeInteger(before) || before < 1) throw new ApiError(400, 'INVALID_CURSOR', '페이지 번호를 확인해 주세요.');
+    const reports = await rows(env.DB.prepare(
+      "SELECT rowid AS position, created_at, detail FROM audit WHERE action='ai_content_report' AND rowid<? ORDER BY rowid DESC LIMIT 51"
+    ).bind(before));
+    const page = reports.slice(0,50);
+    return json({reports: page.map(row => ({created_at: row.created_at, ...JSON.parse(row.detail)})),
+      next: reports.length > 50 ? page[49].position : null});
+  }
   if(path==='/api/expert/me')return json({authorized:true});
   if(path==='/api/expert/connection/test'&&method==='POST'){await openai(env,'/models/'+encodeURIComponent(env.OPENAI_MODEL||'gpt-4.1-mini'),undefined,'GET');return json({api_reachable:true,model:env.OPENAI_MODEL||'gpt-4.1-mini'});}
   const analyze=path.match(/^\/api\/expert\/cases\/([\w-]+)\/analyze$/);

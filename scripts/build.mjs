@@ -2,7 +2,7 @@ import { build } from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
 const root=process.cwd(),assets={};
-const types={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.webmanifest':'application/manifest+json'};
+const types={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.webmanifest':'application/manifest+json','.json':'application/json'};
 function scan(dir){for(const entry of fs.readdirSync(dir,{withFileTypes:true})){const file=path.join(dir,entry.name);if(entry.isDirectory())scan(file);else{const key='/'+path.relative('public',file).replaceAll('\\','/');assets[key]={type:types[path.extname(file)]||'application/octet-stream',encoding:file.endsWith('.png')?'base64':'text',body:fs.readFileSync(file,file.endsWith('.png')?'base64':'utf8')};}}}
 scan('public');
 const output=path.resolve(root,'dist');
