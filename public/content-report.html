@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI 답변 신고 · 세움</title><link rel="stylesheet" href="/policy.css">
+  <script src="/content-report.js" defer></script>
+</head>
+<body><main>
+  <nav><a href="/">세움으로 돌아가기</a></nav>
+  <section id="submit-report">
+    <h1>AI 답변 신고</h1>
+    <p>부정확하거나 부적절한 답변을 세움 운영자에게 알려 주세요. 신고에 필요한 부분만 입력해 주세요.</p>
+    <form id="report-form">
+      <label for="category">답변이 나온 기능</label>
+      <select id="category" required><option value="">선택해 주세요</option><option value="chat">AI 컨설팅</option><option value="tax">세액 계산</option><option value="research">판례·쟁점</option><option value="other">기타</option></select>
+      <label for="body">신고 내용</label>
+      <textarea id="body" maxlength="1000" rows="6" required aria-describedby="report-hint"></textarea>
+      <p id="report-hint">이름, 연락처, 주민등록번호, 계좌번호는 제외해 주세요. 선택한 기능과 입력한 내용만 신고에 포함됩니다.</p>
+      <button type="submit">신고 보내기</button>
+    </form>
+    <p id="result" role="status" aria-live="polite"></p>
+  </section>
+  <section id="review" hidden><h1>AI 신고 접수함</h1><p id="review-status" role="status"></p><div id="items"></div><button type="button" id="more" hidden>이전 신고 더 보기</button></section>
+  <footer><a href="/privacy.html">개인정보처리방침</a><!--staff-only--> · <a href="?review=1">담당자 접수함</a><!--/staff-only--></footer>
+</main></body></html>

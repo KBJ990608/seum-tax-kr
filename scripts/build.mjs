@@ -2,9 +2,17 @@ import { build } from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
 const root=process.cwd(),assets={};
-const types={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.webmanifest':'application/manifest+json'};
+const types={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.webmanifest':'application/manifest+json','.json':'application/json'};
 function scan(dir){for(const entry of fs.readdirSync(dir,{withFileTypes:true})){const file=path.join(dir,entry.name);if(entry.isDirectory())scan(file);else{const key='/'+path.relative('public',file).replaceAll('\\','/');assets[key]={type:types[path.extname(file)]||'application/octet-stream',encoding:file.endsWith('.png')?'base64':'text',body:fs.readFileSync(file,file.endsWith('.png')?'base64':'utf8')};}}}
 scan('public');
+// Each Play page keeps the guest channel when linking to another Seum page.
+for (const key of ['/index.html', '/privacy.html', '/content-report.html']) {
+  const page = assets[key];
+  page.customerBody = page.body
+    .replace('<html lang="ko">', '<html lang="ko" data-play-customer>')
+    .replace(/<!--staff-only-->[\s\S]*?<!--\/staff-only-->/g, '')
+    .replace(/href="(\/(?:privacy\.html|content-report\.html)?)"/g, 'href="$1?client=play"');
+}
 const output=path.resolve(root,'dist');
 if(path.dirname(output)!==fs.realpathSync(root)||path.basename(output)!=='dist'||fs.lstatSync(output,{throwIfNoEntry:false})?.isSymbolicLink())throw Error('Unsafe build output path');
 // Resolve this dependency-free Worker strictly inside the checkout. Avoid

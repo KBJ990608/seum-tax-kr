@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "kr.seumtax.app",
+      "sha256_cert_fingerprints": [
+        "74:CB:57:96:08:05:C4:8D:2F:89:78:57:86:8F:1D:D3:AF:14:23:B5:94:21:3A:D6:E2:FD:87:FC:06:F6:00:33"
+      ]
+    }
+  }
+]
